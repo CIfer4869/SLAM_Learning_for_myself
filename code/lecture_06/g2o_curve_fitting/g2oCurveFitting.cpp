@@ -26,9 +26,13 @@
 using namespace std;
 
 // 曲线模型的顶点，模板参数：优化变量维度和数据类型
-class CurveFittingVertex : public g2o::BaseVertex<3, Eigen::Vector3d> {
+class CurveFittingVertex : public g2o::BaseVertex<3, Eigen::Vector3d>
+// 定义的顶点类别从g2o::BaseVertex派生，维度为3，数据类型为Eigen::Vector3d。该顶点表示曲线拟合问题中的参数向量abc，其中a、b、c分别是二次函数的系数。
+{
 public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+  // EIGEN_MAKE_ALIGNED_OPERATOR_NEW 是一个宏定义，用于在使用 Eigen 库时确保对象在内存中对齐，以提高性能和避免潜在的内存访问错误。
+  // 定义如下虚函数：
 
   // 重置
   virtual void setToOriginImpl() override {
@@ -47,35 +51,43 @@ public:
 };
 
 // 误差模型 模板参数：观测值维度，类型，连接顶点类型
-class CurveFittingEdge : public g2o::BaseUnaryEdge<1, double, CurveFittingVertex> {
-public:
-  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+class CurveFittingEdge : public g2o::BaseUnaryEdge<1, double, CurveFittingVertex>
+{
+  // CurveFittingEdge 是一个从 g2o::BaseUnaryEdge 派生的类，表示曲线拟合问题中的误差模型。它的模板参数包括：
+  // 1. 观测值维度：1，表示每个数据点的观测值是一维的，即 y 值。
+  // 2. 类型：double，表示观测值的数据类型为双精度浮点数。
+  // 3. 连接顶点类型：CurveFittingVertex，表示该误差模型与 CurveFittingVertex 顶点相连，该顶点包含曲线拟合的参数向量 abc。
 
-  CurveFittingEdge(double x) : BaseUnaryEdge(), _x(x) {}
+  public:
+    EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 
-  // 计算曲线模型误差
-  virtual void computeError() override {
-    const CurveFittingVertex *v = static_cast<const CurveFittingVertex *> (_vertices[0]);
-    const Eigen::Vector3d abc = v->estimate();
-    _error(0, 0) = _measurement - std::exp(abc(0, 0) * _x * _x + abc(1, 0) * _x + abc(2, 0));
-  }
+    CurveFittingEdge(double x) : BaseUnaryEdge(), _x(x) {}
 
-  // 计算雅可比矩阵
-  virtual void linearizeOplus() override {
-    const CurveFittingVertex *v = static_cast<const CurveFittingVertex *> (_vertices[0]);
-    const Eigen::Vector3d abc = v->estimate();
-    double y = exp(abc[0] * _x * _x + abc[1] * _x + abc[2]);
-    _jacobianOplusXi[0] = -_x * _x * y;
-    _jacobianOplusXi[1] = -_x * y;
-    _jacobianOplusXi[2] = -y;
-  }
+    // 计算曲线模型误差
+    virtual void computeError() override
+    {
+      const CurveFittingVertex *v = static_cast<const CurveFittingVertex *> (_vertices[0]);
+      const Eigen::Vector3d abc = v->estimate();
+      _error(0, 0) = _measurement - std::exp(abc(0, 0) * _x * _x + abc(1, 0) * _x + abc(2, 0));
+    }
 
-  virtual bool read(istream &) override { return false; }
+    // 计算雅可比矩阵
+    virtual void linearizeOplus() override
+    {
+      const CurveFittingVertex *v = static_cast<const CurveFittingVertex *> (_vertices[0]);
+      const Eigen::Vector3d abc = v->estimate();
+      double y = exp(abc[0] * _x * _x + abc[1] * _x + abc[2]);
+      _jacobianOplusXi[0] = -_x * _x * y;
+      _jacobianOplusXi[1] = -_x * y;
+      _jacobianOplusXi[2] = -y;
+    }
 
-  virtual bool write(ostream &) const override { return false; }
+    virtual bool read(istream &) override { return false; }
 
-public:
-  double _x;  // x 值， y 值为 _measurement
+    virtual bool write(ostream &) const override { return false; }
+
+  public:
+    double _x;  // x 值， y 值为 _measurement
 };
 
 int main() {
@@ -96,18 +108,34 @@ int main() {
   typedef g2o::BlockSolver<g2o::BlockSolverTraits<3, 1>> BlockSolverType;  // 每个误差项优化变量维度为3，误差值维度为1
   typedef g2o::LinearSolverDense<BlockSolverType::PoseMatrixType> LinearSolverType; // 线性求解器类型
 
-  // 梯度下降方法，可以从GN, LM, DogLeg 中选
+  // g2o 20230806 内置三种：GN / LM / Dogleg。
+  // 最速下降和牛顿法没有现成类；伪代码见下方注释和 README 第八节。
+  // 当前启用 GN；取消注释 LM 或 Dogleg 时，记得把 GN 这一行注释掉。
   auto solver = new g2o::OptimizationAlgorithmGaussNewton(
-    std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+      std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+  // // LM
+  // auto solver = new g2o::OptimizationAlgorithmLevenberg(
+  //     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+  // // Dogleg
+  // auto solver = new g2o::OptimizationAlgorithmDogleg(
+  //     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+  // 最速下降（g2o 无内置类，伪代码）：
+  // dx = -alpha * J.transpose() * f;
+  // 牛顿法（g2o 无内置类，伪代码）：
+  // dx = -H.inverse() * J.transpose() * f;
   g2o::SparseOptimizer optimizer;     // 图模型
   optimizer.setAlgorithm(solver);   // 设置求解器
   optimizer.setVerbose(true);       // 打开调试输出
 
   // 往图中增加顶点
-  CurveFittingVertex *v = new CurveFittingVertex();
-  v->setEstimate(Eigen::Vector3d(ae, be, ce));
-  v->setId(0);
-  optimizer.addVertex(v);
+  CurveFittingVertex *v = new CurveFittingVertex(); // 创建顶点
+  // CurveFittingVertex *v 是一个指向 CurveFittingVertex 类型的指针，用于在图中增加顶点。该指针可能用于曲线拟合算法中，以表示和操作图形中的顶点。
+  v->setEstimate(Eigen::Vector3d(ae, be, ce)); // 设置初始值，初始值选取(ae = 2.0, be = -1.0, ce = 5.0;)
+  v->setId(0); // 设置顶点id
+  optimizer.addVertex(v); // 将顶点加入图中
 
   // 往图中增加边
   for (int i = 0; i < N; i++) {
@@ -118,6 +146,8 @@ int main() {
     edge->setInformation(Eigen::Matrix<double, 1, 1>::Identity() * 1 / (w_sigma * w_sigma)); // 信息矩阵：协方差矩阵之逆
     optimizer.addEdge(edge);
   }
+
+  // 该模型是一个有一个节点和一百条边的图优化问题，节点是曲线模型的参数，边是每个数据点的观测值。优化的目标是调整节点的参数，使得曲线模型尽可能拟合观测数据。
 
   // 执行优化
   cout << "start optimization" << endl;
