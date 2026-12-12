@@ -1,0 +1,44 @@
+# 本机实测版本快照（仅作参考）
+# 安装脚本优先使用本文件；如果软件源已更新导致某个版本不可用，
+# 会自动回退到 requirements.txt 的纯包名安装。
+build-essential=12.10ubuntu1
+cmake=3.28.3-1build7
+pkg-config=1.8.1-2build1
+wget=1.21.4-1ubuntu4.5
+
+libeigen3-dev=3.4.0-4build0.1
+
+libopencv-dev=4.6.0+dfsg-13.1ubuntu1
+libjpeg-dev=8c-2ubuntu11
+libpng-dev=1.6.43-5ubuntu0.7
+libtiff-dev=4.5.1+git230720-4ubuntu2.5
+libdc1394-dev=2.2.6-4build1
+
+libboost-dev=1.83.0.1ubuntu2
+libboost-system-dev=1.83.0.1ubuntu2
+
+libgoogle-glog-dev=0.6.0-2.1build1
+libgflags-dev=2.2.2-2build1
+libsuitesparse-dev=1:7.6.1+dfsg-1build1
+libopenblas-dev=0.3.26+ds-1ubuntu0.1
+
+libgl1-mesa-dev=25.2.8-0ubuntu0.24.04.5
+libegl1-mesa-dev=25.2.8-0ubuntu0.24.04.5
+libglew-dev=2.2.0-4build1
+libepoxy-dev=1.5.10-1build1
+libx11-dev=2:1.8.7-1ubuntu0.1
+libxkbcommon-dev=1.6.0-1build1
+libwayland-dev=1.22.0-2.1build1
+libpython3-dev=3.12.3-0ubuntu2.1
+
+# Qt / g2o_viewer / Qt Creator
+qtbase5-dev=5.15.13+dfsg-1ubuntu1
+qtbase5-dev-tools=5.15.13+dfsg-1ubuntu1
+libqt5opengl5-dev=5.15.13+dfsg-1ubuntu1
+libqglviewer-dev-qt5=2.8.0+dfsg1-2.1build4
+qt6-base-dev=6.4.2+dfsg-21.1build5
+qt6-base-dev-tools=6.4.2+dfsg-21.1build5
+qt6-tools-dev=6.4.2-3build3
+qt6-tools-dev-tools=6.4.2-3build3
+qt6-l10n-tools=6.4.2-3build3
+qtcreator=13.0.0-1

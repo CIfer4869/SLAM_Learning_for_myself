@@ -1,0 +1,15 @@
+# 版本与构建参数快照
+# 修改 bootstrap.sh 或 requirements*.txt 时同步更新本文件。
+eigen=3.4.0
+pangolin=0.9.6
+sophus=1.24.6
+ceres=2.2.0
+g2o=20230806
+opencv=4.6.0
+boost=1.83.0
+glog=0.6.0
+gflags=2.2.2
+suitesparse=7.6.1
+openblas=0.3.26
+cmake=3.28.3
+gcc=13.3.0

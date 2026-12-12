@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/useHello.dir/useHello.cpp.o -o useHello  libhello.a 

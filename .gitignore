@@ -1,0 +1,53 @@
+# ========= CMake 编译产物 =========
+# 仓库中已提交的 code/**/build 是本机快照；后续新生成的文件仍按下述规则忽略。
+**/build/
+**/builds/
+**/build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+*.o
+*.a
+*.so
+*.so.*
+*.out
+*.d
+
+# ========= 程序运行产物 =========
+undistorted.png
+
+# ========= 编辑器 / IDE 本地配置 =========
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/settings.json
+.vscode/tasks.json
+
+# ========= 压缩包、临时文件 =========
+*.zip
+*.tar.gz
+*.tmp
+*.log
+.DS_Store
+
+# ========= 源码目录里误留的可执行文件 =========
+/code/lecture_01_02/main
+/code/lecture_01_02/helloslam
+/code/lecture_01_02/useHello
+/code/lecture_03/use_eigen/eigenMatrix
+/code/lecture_03/use_geometry/eigenGeometry
+/code/lecture_04/use_sophus/useSophus
+
+# ========= environment/ 整目录提交 =========
+# 含已构建的 bin/include/lib/share/build，clone 后可直接使用。
+# 如新增文件仍被上面的通配规则挡住，用：git add -f environment/
+!environment/bin/
+!environment/bin/**
+!environment/include/
+!environment/include/**
+!environment/lib/
+!environment/lib/**
+!environment/share/
+!environment/share/**
+!environment/build/
+!environment/build/**

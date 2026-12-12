@@ -1,0 +1,7 @@
+# Hashes of file build rules.
+e10d5d40da45ce596412c523cf8fcc5b CMakeFiles/uninstall
+28ada3c85619039353a9f16831555329 fonts.cpp
+d84e4d64e7633e4e262978559d9a7972 include/pangolin/factory/RegisterFactoriesVideoInterface.h
+19f0f6cd8ed3f6a6bfe12d87ffb84667 include/pangolin/factory/RegisterFactoriesVideoOutputInterface.h
+5705474f2d7fc933cf2642d7c7932443 include/pangolin/factory/RegisterFactoriesWindowInterface.h
+1531351883b80e9a0ac109d64970a5d7 shaders.cpp

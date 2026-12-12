@@ -1,0 +1,10 @@
+# 统一按 LF 存储文本，避免跨平台出现整文件 diff
+* text=auto eol=lf
+
+# 图片按二进制处理，不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pgm binary
+*.zip binary
+*.docx binary

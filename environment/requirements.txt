@@ -1,0 +1,59 @@
+# apt 依赖（只写包名）
+#
+# 安装（从仓库根目录执行）：
+#   bash environment/install-apt-deps.sh base
+#
+# 版本快照在 requirements.lock.txt；锁定版本不可用时，安装脚本会自动
+# 回退到本文件的包名方式。来源更新后不需要改这里的版本号。
+#
+# 对应讲次：第 1~2 讲只需要工具链；第 3 讲起需要 Eigen / OpenGL；
+# 第 5 讲需要 OpenCV / Boost；第 6 讲需要 glog / gflags / SuiteSparse / OpenBLAS。
+
+# ---------- 工具链 ----------
+build-essential
+cmake
+pkg-config
+wget
+
+# ---------- 数学库 ----------
+libeigen3-dev
+
+# ---------- 图像 / 视觉（第 5 讲） ----------
+libopencv-dev
+libjpeg-dev
+libpng-dev
+libtiff-dev
+libdc1394-dev
+
+# ---------- Boost（第 5 讲 rgbd/joinMap 用到 boost::format） ----------
+libboost-dev
+libboost-system-dev
+
+# ---------- 优化库（第 6 讲 Ceres / g2o 依赖） ----------
+libgoogle-glog-dev
+libgflags-dev
+libsuitesparse-dev
+libopenblas-dev
+
+# ---------- OpenGL / 窗口系统（Pangolin 编译与运行依赖） ----------
+libgl1-mesa-dev
+libegl1-mesa-dev
+libglew-dev
+libepoxy-dev
+libx11-dev
+libxkbcommon-dev
+libwayland-dev
+# Pangolin 0.9.6 的 python 绑定组件会 find_package(Python3 COMPONENTS Development)
+libpython3-dev
+
+# ---------- Qt / g2o_viewer / Qt Creator（默认需要） ----------
+qtbase5-dev
+qtbase5-dev-tools
+libqt5opengl5-dev
+libqglviewer-dev-qt5
+qt6-base-dev
+qt6-base-dev-tools
+qt6-tools-dev
+qt6-tools-dev-tools
+qt6-l10n-tools
+qtcreator
