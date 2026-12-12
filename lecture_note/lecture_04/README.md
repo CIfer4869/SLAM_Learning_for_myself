@@ -3,7 +3,7 @@
 > 当前实际环境：Ubuntu 24.04.4 LTS（本机），g++ 13.3.0、CMake 3.28.3；工程位于 `~/桌面/SLAM_Learning_for_myself/code/lecture_04`，随工程附带 Sophus 1.24.6 源码。
 > 本讲对应高翔《视觉 SLAM 十四讲》第四讲“李群与李代数”，覆盖群与李群的基本概念、 so(3) 与 se(3) 的矩阵表示、指数映射与对数映射、`hat`/`vee` 算符、BCH 公式与扰动模型，以及用 Sophus 编写 `useSophus` 示例、编译和排错。
 > 重点记录：旋转矩阵为什么不能直接相加；罗德里格斯公式与 se(3) 指数映射中的雅可比 J；左扰动模型 exp(δξ^)·T 的数学含义；Sophus 中 se(3) “平移在前、旋转在后”的约定，以及 ρ 与 t 并不相等这个容易误解的点。
-> 第八节另有一份数学补充：矩阵指数的幂级数来源、BCH 公式中 (1/2)[A,B] 的来历，以及 SO(3) 扰动模型左乘/右乘两种三行推导的对照。
+> 第八节另有一份数学补充：矩阵指数的幂级数来源、BCH 公式中 `(1/2)[A,B]` 的来历，以及 SO(3) 扰动模型左乘/右乘两种三行推导的对照。
 > 注意：本机已安装 Eigen 3.4.0 与 Sophus 1.24.6（安装步骤见文首「环境配置」）；执行 `cmake -B build && cmake --build build` 后，产物是 `build/useSophus`。
 
 ---
@@ -257,7 +257,7 @@ $$
 
 $SO(3)$ 对应的李代数记作 $\mathfrak{so}(3)$，它是三维向量空间：
 
-> 手写推导见[附录 B](#附录手写推导整理)：B.1–B.2 从 $R^\top R=I$ 出发推导 $\mathfrak{so}(3)$、 $\mathfrak{se}(3)$ 与李括号。
+> 手写推导见[附录 B](#附录-b手写推导整理)：B.1–B.2 从 $R^\top R=I$ 出发推导 $\mathfrak{so}(3)$、 $\mathfrak{se}(3)$ 与李括号。
 
 $$
 \mathfrak{so}(3) = \{ \phi \in \mathbb{R}^3 \}
@@ -712,7 +712,7 @@ se3 hat vee =  0.785398 -0.785398         0         0         0    1.5708
 三个要点：
 
 1. **排列顺序是 $(\rho, \phi)$**，前三维是平移分量，后三维是旋转分量。这和某些库（例如 g2o 内部某些实现、部分论文）的 $(\phi, \rho)$ 顺序**相反**，混用时要非常小心。
-2. ** $\rho \ne t$**。前面第四节已经算过 $J^{-1}t = (0.7854, -0.7854, 0)$，与第 1 个数字对得上。
+2. **平移分量不等于平移向量**： $\rho \ne t$。前面第四节已经算过 $J^{-1}t = (0.7854, -0.7854, 0)$，与第 1 个数字对得上。
 3. `hat` 结果是 $4\times4$：左上角是 $\phi^\wedge$，右上角是 $\rho$（输出为 $1.5708$ 的反对称块加上 $0.785398$、 $-0.785398$ 那一列），底行全零。
 
 ### 7. SE(3) 的左扰动更新
@@ -746,7 +746,7 @@ $$
 
 ### 8. 这里涉及的 C++ 语法
 
-**（1）`typedef` 与 `using`**
+#### （1）`typedef` 与 `using`
 
 ```cpp
 typedef Eigen::Matrix<double, 6, 1> Vector6d;
@@ -756,7 +756,7 @@ using Vector6d = Eigen::Matrix<double, 6, 1>;
 
 `typedef` 是 C 风格的类型别名，`using` 是 C++11 引入的写法，语法更接近赋值，读起来更清楚，在模板场景下也更灵活。两者在示例中完全等价。
 
-**（2）静态成员函数与对象成员函数**
+#### （2）静态成员函数与对象成员函数
 
 ```cpp
 Sophus::SO3d::exp(v);      // 用 :: 调用静态成员函数，不需要对象
@@ -765,7 +765,7 @@ SO3_R.log();               // 用 . 调用对象成员函数
 
 `exp`、`hat`、`vee` 是 `static` 成员函数，它们只依赖参数，不依赖某个具体对象；`log()`、`matrix()` 是普通成员函数，必须由一个具体的 `SO3d` 对象来调用。这两类调用在阅读时容易混：`.` 左边是对象，`::` 左边是类型或命名空间。
 
-**（3）Eigen 矩阵的两种下标写法**
+#### （3）Eigen 矩阵的两种下标写法
 
 ```cpp
 update_se3(0, 0) = 1e-4;   // operator()(row, col)
@@ -774,7 +774,7 @@ update_se3(0) = 1e-4;      // 向量也可以用单个下标
 
 `Vector6d` 是 $6\times1$ 的矩阵，所以 `(0,0)` 和 `(0)` 指向同一个元素。示例为了和矩阵下标保持一致，写成了双参数形式。
 
-**（4）群乘法的运算符重载**
+#### （4）群乘法的运算符重载
 
 ```cpp
 Sophus::SO3d::exp(update_so3) * SO3_R;
@@ -782,7 +782,7 @@ Sophus::SO3d::exp(update_so3) * SO3_R;
 
 这里的 `*` 不是普通数值乘法，而是 Sophus 为群元素重载的**群乘法**，内部对应矩阵乘法 $R_1R_2$。同理，`SE3d * Eigen::Vector3d` 会按 $Rp+t$ 变换一个点，`SO3d * Vector3d` 会按 $Rp$ 旋转一个向量。读代码时要意识到：`*` 的语义由左右操作数的类型决定。
 
-**（5）`const` 引用参数**
+#### （5）`const` 引用参数
 
 Sophus 的接口签名类似：
 
@@ -871,7 +871,7 @@ Eigen::Matrix3d Rm = R.matrix();                // 转成 3×3 矩阵
 
 ---
 
-## 七、CMakeLists 与编译运行
+## 七、CMakeLists 与手工编译
 
 ### 1. 当前 CMakeLists 逐行说明
 
@@ -905,24 +905,7 @@ slam_add_envcheck()
 
 ⚠️ 书本原版写的是 `include_directories( ${Sophus_INCLUDE_DIRS})` + `${Sophus_LIBRARIES}`，这在新版 Sophus 下**两个变量都是空的**，会导致两个错误：`Eigen/Core: 没有那个文件或目录`、甚至 `sophus/so3.hpp` 找不到。这就是本工程改用导入目标的原因。
 
-### 2. 构建与运行
-
-```bash
-cd ~/桌面/SLAM_Learning_for_myself/code/lecture_04/use_sophus
-
-cmake -B build
-cmake --build build --parallel 8
-./build/useSophus
-```
-
-说明：
-
-- 构建产物（`useSophus`）会生成在 `build/` 里，源码目录只保留 `CMakeLists.txt` 与 `useSophus.cpp`。
-- `.gitignore` 已经忽略了 `**/build/`，构建目录不会进版本库。
-- 如果改了 `CMakeLists.txt` 后仍报旧错误，删掉 `build/` 重新执行 `cmake ..`。
-- `--parallel 4` 对这个小工程已经足够，不必开满 16 线程。
-
-### 3. 手工 g++ 编译（不经过 CMake）
+### 2. 手工 g++ 编译（不经过 CMake）
 
 只想快速试一下时，可以绕开 CMake 直接编译。因为 Sophus 和 Eigen 都是 header-only，命令行只需要指定两个头文件目录：
 
@@ -950,7 +933,7 @@ g++ -std=c++17 \
 
 注意输出文件名不要叫 `useSophus`，否则会和 CMake 构建出的 `build/useSophus` 同名，容易混淆。上面用了 `useSophus_manual`。
 
-### 4. 输出格式控制
+### 3. 输出格式控制
 
 Eigen 和 Sophus 的输出都走 `operator<<`，默认保留 6 位有效数字，所以会看到 `2.22045e-16` 这种值。想按固定小数位打印，可以在输出前设置：
 
@@ -961,7 +944,7 @@ cout << fixed << setprecision(3);   // 想固定小数位数时用这个，需�
 
 设置一次 `cout.precision()` 会对后续所有输出生效，不是只对下一条语句生效。这一点在第 3 讲打印矩阵时也提到过。
 
-### 5. 新旧版 Sophus 的差异
+### 4. 新旧版 Sophus 的差异
 
 书本和网上的代码存在两个版本的写法，混用是初学者最常见的错误：
 
@@ -982,7 +965,7 @@ error: ‘SO3’ is not a member of ‘Sophus’
 
 原因就是用新库去编译旧代码（或反过来）。改法：`.h` → `.hpp`，`SO3` → `SO3d`，`SE3` → `SE3d`。
 
-### 6. 一个自测小实验
+### 5. 一个自测小实验
 
 编译通过后，建议自己加几行代码验证映射关系是否正确：
 
@@ -1016,7 +999,7 @@ cout << T0.translation().transpose() << endl;         // 两者不同
 
 ### 1. 为什么要在李代数上求导
 
-> 手写推导见[附录 B](#附录手写推导整理)：B.4 给出 BCH 展开与 $\partial(Rp)/\partial\phi$ 的过程。
+> 手写推导见[附录 B](#附录-b手写推导整理)：B.4 给出 BCH 展开与 $\partial(Rp)/\partial\phi$ 的过程。
 
 SLAM 里的位姿估计通常写成最小二乘：
 
@@ -1161,7 +1144,7 @@ $$
 
 下面两个版本建议都能默写。它们形式不同，根源只有一个：扰动乘在哪一侧。
 
-**（1）右乘版本**（扰动定义在自身坐标系）：
+#### （1）右乘版本（扰动定义在自身坐标系）
 
 $$
 \frac{\partial\left(R\exp(\delta\phi^{\wedge})p\right)}{\partial\delta\phi}
@@ -1177,7 +1160,7 @@ R\,\delta\phi^{\wedge}p = -R\,p^{\wedge}\delta\phi
 \frac{\partial(Rp)}{\partial\delta\phi} = -R\,p^{\wedge}
 $$
 
-**（2）左乘版本**（扰动定义在参考坐标系，与 `useSophus.cpp` 一致）：
+#### （2）左乘版本（扰动定义在参考坐标系，与 `useSophus.cpp` 一致）
 
 $$
 \frac{\partial\left(\exp(\delta\phi^{\wedge})Rp\right)}{\partial\delta\phi}
@@ -1349,7 +1332,7 @@ cmake --build build --parallel 8
 
 ---
 
-## 附录：手写推导整理
+## 附录 B：手写推导整理
 
 这一组手写页按第 4 讲的顺序整理，从“旋转矩阵为什么不能直接做加法”开始，依次推导 $\mathfrak{so}(3)$、 $\mathfrak{se}(3)$、指数映射、左雅可比和 BCH 扰动模型。最后一页是全章的一页纸总结。
 
@@ -1367,7 +1350,7 @@ $$
 
 ![从旋转矩阵约束到 so(3)](images/handwritten/lec4-01-lie-group-so3.jpg)
 
-*图 B-1　SO(3)、SE(3) 的定义与旋转矩阵导数的推导*
+图 B-1　SO(3)、SE(3) 的定义与旋转矩阵导数的推导
 
 ### B.2 so(3)、se(3) 与李括号
 
@@ -1383,7 +1366,7 @@ $$
 
 ![so(3)、se(3) 与李括号](images/handwritten/lec4-02-so3-se3-bracket.jpg)
 
-*图 B-2　so(3)、se(3) 的矩阵形式、李括号与指数级数*
+图 B-2　so(3)、se(3) 的矩阵形式、李括号与指数级数
 
 ### B.3 SO(3) 与 SE(3) 的指数映射
 
@@ -1404,11 +1387,11 @@ $$
 
 ![SO(3) 的指数映射](images/handwritten/lec4-03-so3-exp.jpg)
 
-*图 B-3　指数映射的级数展开与罗德里格斯公式*
+图 B-3　指数映射的级数展开与罗德里格斯公式
 
 ![SE(3) 的指数映射与左雅可比](images/handwritten/lec4-04-se3-exp-jacobian.jpg)
 
-*图 B-4　SE(3) 指数映射的分块展开、雅可比 J 与 t = Jρ*
+图 B-4　SE(3) 指数映射的分块展开、雅可比 J 与 t = Jρ
 
 ### B.4 BCH 与扰动模型
 
@@ -1428,7 +1411,7 @@ $$
 
 ![BCH 公式与李代数求导](images/handwritten/lec4-05-bch-perturbation.jpg)
 
-*图 B-5　BCH 展开、左右雅可比与 ∂(Rp)/∂φ*
+图 B-5　BCH 展开、左右雅可比与 ∂(Rp)/∂φ
 
 ### B.5 一页纸总结
 
@@ -1436,7 +1419,7 @@ $$
 
 ![SO(3)/SE(3) 一页纸总结](images/handwritten/lec4-06-summary.jpg)
 
-*图 B-6　SO(3) 与 SE(3) 全章总结*
+图 B-6　SO(3) 与 SE(3) 全章总结
 
 > 手写页保留了原有的颜色标记与涂改，图片只做了裁切、白平衡和对比度调整。
 
@@ -1449,7 +1432,7 @@ $$
 - **指数映射是桥梁**。 $\exp(\phi^\wedge)$ 就是罗德里格斯公式， $\exp(\xi^\wedge)$ 则多了一个雅可比 $J$ 把 $\rho$ 变成 $t$。
 - **`hat`/`vee` 是向量与反对称矩阵的互换**，`hat(a) * b == a.cross(b)` 是最好用的验证方式。
 - **Sophus 把上述操作全部封装成静态成员函数**：`SO3d::exp`、`SO3d::log`、`SO3d::hat`、`SO3d::vee`，以及 `SE3d` 上对应的版本。
-- ** $\mathfrak{se}(3)$ 的顺序是平移在前、旋转在后**，且 $\rho \ne t$；这是本讲最容易出错的地方。
+- **顺序**： $\mathfrak{se}(3)$ 是平移在前、旋转在后，且 $\rho \ne t$；这是本讲最容易出错的地方。
 - **工程上最常用左扰动**： $T_{\text{new}} = \exp(\delta\xi^\wedge)T$，导数为 `[I, -(Rp+t)^]`，形式简单、不含 $J_l$。
 - **与后续章节的衔接**：第 7 讲用 $SE(3)$ 做视觉里程计，第 9 讲用 $SE(3)$ 做 BA 和位姿图，第 10 讲回环检测后的位姿图优化同样以李代数增量迭代。
 

@@ -993,7 +993,7 @@ target_link_libraries(useHello PRIVATE hello)
 
 - `cmake -S . -B build`：读取 `CMakeLists.txt`，在 `build/` 生成构建文件
 - `cmake --build build`：编译并链接出三个目标
-- `build/` 与源码分离；本机构建快照已入库，后续重新生成的产物仍按 `.gitignore` 忽略
+- `build/` 与源码分离；`build/` 也已入库
 
 默认构建类型是 `Debug`（方便 gdb）；需要 Release 时显式传：
 

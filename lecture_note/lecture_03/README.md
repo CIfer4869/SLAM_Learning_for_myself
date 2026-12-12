@@ -386,7 +386,7 @@ Eigen::Quaterniond q(rotation_vector);
 
 任意旋转都可以描述成"绕某个单位轴 $n$ 转过 $\theta$ 角"，把转轴和转角合成一个向量：
 
-> 手写推导见[附录 A](#附录手写推导整理)：A.3 从 $SE(3)$ 的逆矩阵出发，推导旋转向量与罗德里格斯公式。
+> 手写推导见[附录 A](#附录-a手写推导整理)：A.3 从 $SE(3)$ 的逆矩阵出发，推导旋转向量与罗德里格斯公式。
 
 $$
 \phi = \theta\, n
@@ -550,7 +550,7 @@ $\theta = 0$ 时 $R - R^\top$ 为零矩阵，转轴无定义（没有旋转）�
 
 四元数把复数从两个分量扩展到四个：
 
-> 手写推导见[附录 A](#附录手写推导整理)：A.4 给出四元数乘法、共轭、逆以及与旋转矩阵互转的完整过程。
+> 手写推导见[附录 A](#附录-a手写推导整理)：A.4 给出四元数乘法、共轭、逆以及与旋转矩阵互转的完整过程。
 
 $$
 q = q_0 + q_1 i + q_2 j + q_3 k, \qquad i^2 = j^2 = k^2 = ijk = -1
@@ -891,66 +891,58 @@ while (!pangolin::ShouldQuit())
 
 ---
 
-## 七、三个工程的完整构建流程
+## 七、三个工程的 CMake 配置
 
-### 1. 一次安装基础依赖
+三个示例各自有 `CMakeLists.txt`，分别配置、分别构建，不共享 `build/`。
 
-```bash
-sudo apt update
-sudo apt install g++ make cmake libeigen3-dev libtiff-dev pkg-config
+| 工程 | 目标 | 依赖 | 关键配置 |
+| --- | --- | --- | --- |
+| `use_eigen` | `eigenMatrix` | Eigen | `slam_find_local(Eigen3)` + `Eigen3::Eigen` |
+| `use_geometry` | `eigenGeometry` | Eigen | 同上 |
+| `visualize_geometry` | `visualizeGeometry` | Eigen、Pangolin、tiff | 额外 `slam_find_local(Pangolin)` |
+
+### 1. `use_eigen`
+
+```cmake
+slam_find_local(Eigen3)
+add_executable(eigenMatrix eigenMatrix.cpp)
+target_link_libraries(eigenMatrix PRIVATE Eigen3::Eigen)
 ```
 
-Pangolin 需要另行安装或从源码构建；安装完成后，`find_package(Pangolin REQUIRED)` 才能在配置阶段找到它。
+### 2. `use_geometry`
 
-### 2. 构建 Eigen 矩阵示例
-
-```bash
-cd ~/桌面/SLAM_Learning_for_myself/code/lecture_03/use_eigen
-mkdir -p build
-cd build
-cmake ..
-make -j4
-./eigenMatrix
+```cmake
+slam_find_local(Eigen3)
+add_executable(eigenGeometry eigenGeometry.cpp)
+target_link_libraries(eigenGeometry PRIVATE Eigen3::Eigen)
 ```
 
-### 3. 构建 Eigen 几何示例
+### 3. `visualize_geometry`
 
-```bash
-cd ~/桌面/SLAM_Learning_for_myself/code/lecture_03/use_geometry
-mkdir -p build
-cd build
-cmake ..
-make -j4
-./eigenGeometry
+```cmake
+slam_find_local(Eigen3)
+slam_find_local(Pangolin)
+
+add_executable(visualizeGeometry visualizeGeometry.cpp)
+target_link_libraries(visualizeGeometry PRIVATE
+    Eigen3::Eigen
+    ${Pangolin_LIBRARIES}
+    tiff)
 ```
 
-### 4. 构建 Pangolin 示例
+Pangolin 0.9.6 在本机不生成 `pangolin.pc`，`pkg-config --modversion pangolin` 失败是正常的。判断是否装好应看：
 
 ```bash
-cd ~/桌面/SLAM_Learning_for_myself/code/lecture_03/visualize_geometry
-mkdir -p build
-cd build
-cmake ..
-make -j4
-
-# 在图形会话中运行 GUI
-./visualizeGeometry
-```
-
-如果需要彻底重新配置某个示例，可以删除该示例自己的 `build` 目录后重新执行 `cmake ..`；不要把三个项目的构建目录混用。
-
-### 5. 图形环境与依赖可见性检查
-
-```bash
-# 测试基础 X11 图形显示
-sudo apt install x11-apps
-xeyes
-
-# 检查 Pangolin 是否安装（0.9.6 只提供 CMake 配置，没有 .pc 文件）
 ls "$SLAM_ENV_ROOT/lib/cmake/Pangolin/PangolinConfig.cmake"
 ```
 
-`xeyes` 能弹窗说明 X11 通了；若 Pangolin 仍失败，应继续检查它的 X11/OpenGL 构建配置和运行时库。注意 `pkg-config --modversion pangolin` 在本机**会失败**，这不是安装问题——Pangolin 0.9.6 不生成 `pangolin.pc`，判断安装与否要看 `PangolinConfig.cmake`。
+配置阶段会打印 `Eigen3_DIR` / `Pangolin_DIR`，可以用 `envcheck` 再确认：
+
+```bash
+cmake --build build --target envcheck
+```
+
+具体构建和运行命令见第九节。
 
 ## 八、常见错误速查表
 
@@ -1044,7 +1036,7 @@ xeyes                 # 能弹窗说明 X11 正常
 
 ---
 
-## 附录：手写推导整理
+## 附录 A：手写推导整理
 
 这一组手写页按第 3 讲的顺序整理，覆盖向量运算、旋转矩阵、齐次坐标、罗德里格斯公式和四元数。图片保留了原始推导与颜色批注，正文中的公式可以在这些页上找到完整的展开过程。
 
@@ -1054,11 +1046,11 @@ xeyes                 # 能弹窗说明 X11 正常
 
 ![向量、内积、外积与坐标表示](images/handwritten/lec3-01-vector-coordinates.jpg)
 
-*图 A-1　向量加法、内积、外积与坐标表示*
+图 A-1　向量加法、内积、外积与坐标表示
 
 ![外积的矩阵形式与旋转矩阵的正交性](images/handwritten/lec3-02-cross-product-rotation-matrix.jpg)
 
-*图 A-2　外积的反对称矩阵形式，以及由两组基的内积得到 RᵀR = I*
+图 A-2　外积的反对称矩阵形式，以及由两组基的内积得到 RᵀR = I
 
 这一页的后半部分从“旋转不改变长度”推出 $R^\top R=I$，再把 $R$ 写成两组单位正交基的内积矩阵。它与正文“旋转矩阵为什么是正交矩阵”一节对应。
 
@@ -1074,7 +1066,7 @@ $$
 
 ![SO(n)、齐次坐标与变换矩阵](images/handwritten/lec3-03-so-n-homogeneous.jpg)
 
-*图 A-3　SO(n) 的定义、坐标变换的复合与齐次坐标*
+图 A-3　SO(n) 的定义、坐标变换的复合与齐次坐标
 
 ### A.3 旋转向量、罗德里格斯公式与欧拉角
 
@@ -1094,11 +1086,11 @@ $$
 
 ![SE(3) 与旋转向量](images/handwritten/lec3-04-se3-rotation-vector.jpg)
 
-*图 A-4　SE(3) 的逆矩阵与旋转向量的几何推导*
+图 A-4　SE(3) 的逆矩阵与旋转向量的几何推导
 
 ![罗德里格斯公式、欧拉角与万向锁](images/handwritten/lec3-05-rodrigues-euler.jpg)
 
-*图 A-5　罗德里格斯公式、由迹反解转角、ZYX 欧拉角与万向锁*
+图 A-5　罗德里格斯公式、由迹反解转角、ZYX 欧拉角与万向锁
 
 ### A.4 四元数
 
@@ -1106,15 +1098,15 @@ $$
 
 ![四元数的定义与基本运算](images/handwritten/lec3-06-quaternion-definition.jpg)
 
-*图 A-6　四元数的定义、虚数单位关系、加法与乘法*
+图 A-6　四元数的定义、虚数单位关系、加法与乘法
 
 ![四元数的运算与向量旋转](images/handwritten/lec3-07-quaternion-operations.jpg)
 
-*图 A-7　四元数的模长、共轭、逆、数乘与向量旋转*
+图 A-7　四元数的模长、共轭、逆、数乘与向量旋转
 
 ![四元数与旋转矩阵的互转](images/handwritten/lec3-08-quaternion-matrix.jpg)
 
-*图 A-8　四元数的矩阵表示、与旋转矩阵的互转及双覆盖*
+图 A-8　四元数的矩阵表示、与旋转矩阵的互转及双覆盖
 
 > 手写页中的推导与正文的符号基本一致；个别页面上有涂改和颜色标记，保留了当时的推导过程。图片已裁去桌面背景，仅做白平衡、对比度和尺寸调整，未改动内容。
 

@@ -161,7 +161,7 @@ bash environment/install-apt-deps.sh base
 
 ### 1. 针孔模型
 
-> 手写推导见[附录 C](#附录手写推导整理)：C.1–C.2 给出针孔模型、像素坐标、内参与畸变的推导。
+> 手写推导见[附录 C](#附录-c手写推导整理)：C.1–C.2 给出针孔模型、像素坐标、内参与畸变的推导。
 
 设相机坐标系下一点 $P = (X, Y, Z)^\top$，它落在归一化成像平面上的坐标是：
 
@@ -293,7 +293,7 @@ image_clone(cv::Rect(0, 0, 100, 100)).setTo(255);     // 原图不受影响
 
 ### 4. 这里涉及的 C++ 语法
 
-**（1）`cv::Mat::ptr<T>(y)`**
+#### （1）`cv::Mat::ptr<T>(y)`
 
 ```cpp
 unsigned char *row_ptr = image.ptr<unsigned char>(y);
@@ -301,7 +301,7 @@ unsigned char *row_ptr = image.ptr<unsigned char>(y);
 
 `ptr<T>(y)` 返回第 $y$ 行的首地址，模板参数指定元素类型。用行指针再按下标偏移，比 `image.at<uchar>(y, x)` 快得多，因为后者每次都要重新计算地址。
 
-**（2）按通道遍历**
+#### （2）按通道遍历
 
 ```cpp
 for (int c = 0; c != image.channels(); c++) {
@@ -311,7 +311,7 @@ for (int c = 0; c != image.channels(); c++) {
 
 三通道图像的每一行是交错的 `B G R B G R ...`，所以第 $x$ 个像素的第 $c$ 个通道在 `row_ptr[x * channels + c]`。
 
-**（3）`std::chrono` 计时**
+#### （3）`std::chrono` 计时
 
 ```cpp
 auto t1 = chrono::steady_clock::now();
@@ -382,7 +382,7 @@ cv::imwrite("undistorted.png", image_undistort);
 
 ### 1. 双目模型
 
-> 手写推导见[附录 C](#附录手写推导整理)：C.3 给出 $Z=fb/d$ 的相似三角形推导。
+> 手写推导见[附录 C](#附录-c手写推导整理)：C.3 给出 $Z=fb/d$ 的相似三角形推导。
 
 两个相机水平放置，基线为 $b$，焦距 $f$。同一物点在左右图中横坐标相差 $d$（视差）。由相似三角形：
 
@@ -799,7 +799,7 @@ cmake --build build --parallel 8
 
 ---
 
-## 附录：手写推导整理
+## 附录 C：手写推导整理
 
 这一组手写页对应第 5 讲的相机部分：针孔模型、像素坐标与内参、外参与畸变、双目与 RGB-D。第 16 页开头还有一小段第 4 讲的左扰动复习，第 19 页末尾则已经开始第 6 讲的状态估计。
 
@@ -825,11 +825,11 @@ $$
 
 ![针孔模型与相机坐标](images/handwritten/lec5-01-pinhole.jpg)
 
-*图 C-1　针孔模型的相似三角形关系与相机坐标系*
+图 C-1　针孔模型的相似三角形关系与相机坐标系
 
 ![像素坐标、比例因子与内参矩阵](images/handwritten/lec5-02-pixel-intrinsics.jpg)
 
-*图 C-2　像素坐标与物理坐标的换算，以及 fx、fy、cx、cy 与 K*
+图 C-2　像素坐标与物理坐标的换算，以及 fx、fy、cx、cy 与 K
 
 ### C.2 外参与畸变
 
@@ -849,7 +849,7 @@ $$
 
 ![外参、投影与畸变模型](images/handwritten/lec5-03-extrinsics-distortion.jpg)
 
-*图 C-3　世界系到相机系的变换、KTPw 与径向/切向畸变*
+图 C-3　世界系到相机系的变换、KTPw 与径向/切向畸变
 
 ### C.3 双目与 RGB-D
 
@@ -863,7 +863,7 @@ $$
 
 ![双目模型、RGB-D 与第 6 讲开头](images/handwritten/lec5-04-stereo-rgbd.jpg)
 
-*图 C-4　双目视差 Z = fb/d、RGB-D 模型，以及第 6 讲状态估计的开头*
+图 C-4　双目视差 Z = fb/d、RGB-D 模型，以及第 6 讲状态估计的开头
 
 > 手写页中的公式与正文的推导顺序一致；图片只做了裁切、白平衡和对比度调整。
 

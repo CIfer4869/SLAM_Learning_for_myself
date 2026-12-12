@@ -122,7 +122,39 @@ cmake --build code/lecture_06/g2o_curve_fitting/build --parallel 8
 ./code/lecture_06/g2o_curve_fitting/build/g2oCurveFitting
 ```
 
-## 6. 常见问题
+## 6. g2o 内置优化算法
+
+g2o 20230806 的 `g2o/core` 提供三种可直接切换的优化算法：
+
+| 算法 | 类 | 特点 |
+| --- | --- | --- |
+| 高斯牛顿 | `g2o::OptimizationAlgorithmGaussNewton` | 近解收敛快， $J^\top J$ 病态时不稳定 |
+| Levenberg | `g2o::OptimizationAlgorithmLevenberg` | 加阻尼，通常更稳 |
+| Dogleg | `g2o::OptimizationAlgorithmDogleg` | 信赖域，在 GN 步与梯度步之间插值 |
+
+最速下降和牛顿法**没有**对应的 g2o 类；需要在 `OptimizationAlgorithm::solve()` 里自己实现，或直接写迭代循环。
+
+```cpp
+using BlockSolverType = g2o::BlockSolver<g2o::BlockSolverTraits<3, 1>>;
+using LinearSolverType =
+    g2o::LinearSolverDense<BlockSolverType::PoseMatrixType>;
+
+// GN（当前示例）
+auto solver = new g2o::OptimizationAlgorithmGaussNewton(
+    std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+// LM
+// auto solver = new g2o::OptimizationAlgorithmLevenberg(
+//     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+// Dogleg
+// auto solver = new g2o::OptimizationAlgorithmDogleg(
+//     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+```
+
+完整示例见 [第 6 讲](../lecture_06/README.md)。
+
+## 7. 常见问题
 
 - **`Ceres not found` / `CHECK_FUNCTION_EXISTS`**：不要用 `cmake --find-package` 验证；用真实 CMake 工程。
 - **`Could NOT find METIS`**：可选依赖，不影响求解；需要时安装 `libmetis-dev`。

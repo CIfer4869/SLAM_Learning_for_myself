@@ -48,7 +48,7 @@ source environment/setup.bash
 | 速查 | SLAM 常用函数 | [笔记](./lecture_note/reference/README.md) | — |
 | 7~14 | 视觉里程计、后端、回环…… | 待补充 | 待补充 |
 
-> 第 1~5 讲笔记开头有「环境配置」，第 6 讲的环境与示例在第八节；每讲只列**新增**依赖。环境安装、激活与组件版本统一见 [环境说明](./environment/README.md)。
+> 第 1~5 讲笔记开头有「环境配置」，第 6 讲的环境与示例在第九节；每讲只列**新增**依赖。环境安装、激活与组件版本统一见 [环境说明](./environment/README.md)。
 
 ## 快速开始
 
@@ -149,7 +149,7 @@ cmake -B build && cmake --build build
 - **实测环境**：Ubuntu 24.04、g++ 13、CMake 3.28；精确版本见 [versions.lock](./environment/versions.lock)。
 - **依赖**：apt 包由 [install-apt-deps.sh](./environment/install-apt-deps.sh) 安装，优先锁定版本，失败回退到包名；Eigen / Pangolin / Sophus / Ceres / g2o 在 `environment/` 内。
 - **构建**：所有示例使用外部构建，`build/` 与源码分离；命令写在各讲「构建与运行」。
-- **构建快照**：`code/**/build` 和 `environment/build` 已入库；移动仓库路径后若 CMake 缓存路径失效，删除对应 `build/` 重新 configure 即可。
+- **构建快照**：`environment/build` 和 `code/**/build` 都已入库；移动仓库路径后若 CMake 缓存路径失效，删除对应 `build/` 重新 configure 即可。
 - **验证**：配置阶段会打印 `Eigen3_DIR`、`Ceres_DIR` 等实际路径；也可运行 `cmake --build build --target envcheck`。
 - **运行**：相对路径以当前工作目录为准；GUI 程序需要图形会话。
 
