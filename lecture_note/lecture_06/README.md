@@ -2,9 +2,9 @@
 
 > 这一讲目前以手写推导为主，对应《视觉 SLAM 十四讲》第 6 章“非线性优化”。内容从状态估计的概率表述出发，依次整理贝叶斯公式、MAP/MLE、高斯噪声下的最小二乘、批量状态估计、高斯牛顿法和 Levenberg–Marquardt。
 >
-> 手写页共 9 张，已按主题裁切并插入正文。图片保留了原始推导和颜色批注；本讲同时补上了 Ceres 与 g2o 两个曲线拟合示例，环境配置与实践过程见第八节。
+> 手写页共 9 张，已按主题裁切并插入正文。图片保留了原始推导和颜色批注；本讲同时补上了 Ceres 与 g2o 两个曲线拟合示例，环境配置与实践过程见第九节。
 
-**本讲符号**
+## 本讲符号
 
 | 符号 | 含义 |
 | --- | --- |
@@ -45,7 +45,7 @@ $$
 
 ![运动方程、观测方程与先验/似然/后验](images/handwritten/lec6-01-state-estimation.jpg)
 
-*图 6-1　运动方程、观测方程，以及先验、似然、后验三个概率的定义*
+图 6-1　运动方程、观测方程，以及先验、似然、后验三个概率的定义
 
 ### 2. 从概率角度看状态估计
 
@@ -106,11 +106,11 @@ $$
 
 ![贝叶斯公式、MAP 与 MLE](images/handwritten/lec6-02-bayes-map-mle.jpg)
 
-*图 6-2　贝叶斯公式、MAP/MLE 以及高斯噪声下的马氏距离*
+图 6-2　贝叶斯公式、MAP/MLE 以及高斯噪声下的马氏距离
 
 ![状态变量与观测的符号约定](images/handwritten/lec6-03-notation-bayes.jpg)
 
-*图 6-3　x、y、u、z 的符号约定与独立观测的分解*
+图 6-3　x、y、u、z 的符号约定与独立观测的分解
 
 ---
 
@@ -164,7 +164,7 @@ $$
 
 ![MAP、MLE 与最小二乘的等价关系](images/handwritten/lec6-04-map-least-squares.jpg)
 
-*图 6-4　从 MAP/MLE 到最小二乘、信息矩阵与马氏距离*
+图 6-4　从 MAP/MLE 到最小二乘、信息矩阵与马氏距离
 
 ---
 
@@ -232,11 +232,11 @@ $$
 
 ![批量状态估计的目标函数与线性解](images/handwritten/lec6-05-objective-batch.jpg)
 
-*图 6-5　批量状态估计的目标函数、匀速小车例子与线性正规方程*
+图 6-5　批量状态估计的目标函数、匀速小车例子与线性正规方程
 
 ![批量解与非线性最小二乘的引入](images/handwritten/lec6-06-batch-solution-nls.jpg)
 
-*图 6-6　批量线性解，以及非线性最小二乘的迭代框架*
+图 6-6　批量线性解，以及非线性最小二乘的迭代框架
 
 ---
 
@@ -281,7 +281,7 @@ $$
 
 ![一阶、二阶梯度与牛顿法](images/handwritten/lec6-07-gradient-newton.jpg)
 
-*图 6-7　泰勒展开、最速下降、牛顿方程与矩阵求导公式*
+图 6-7　泰勒展开、最速下降、牛顿方程与矩阵求导公式
 
 ---
 
@@ -335,7 +335,7 @@ H = J^\top J 只能保证半正定，若 J 列满秩则 H 正定、方程有唯�
 
 ![高斯牛顿法的推导与流程](images/handwritten/lec6-08-gauss-newton.jpg)
 
-*图 6-8　高斯牛顿法的残差近似、正规方程与迭代流程*
+图 6-8　高斯牛顿法的残差近似、正规方程与迭代流程
 
 ---
 
@@ -379,11 +379,93 @@ LM 在高斯牛顿法失效（H 奇异、残差下降不稳定）时更稳健，
 
 ![Levenberg–Marquardt 方法](images/handwritten/lec6-09-lm.jpg)
 
-*图 6-9　信赖域、阻尼正规方程与 LM 的迭代流程*
+图 6-9　信赖域、阻尼正规方程与 LM 的迭代流程
 
 ---
 
-## 八、环境配置与曲线拟合实践
+## 八、最速下降、牛顿法、GN、LM 与 g2o
+
+前几节分别给出了目标函数、高斯牛顿和 LM 的推导。这一节把四种更新方式放在一起，并说明它们在 g2o 里到底有没有现成实现。
+
+### 1. 四种更新方式
+
+设当前残差为 $f(x)$，雅可比为 $J(x)$，目标函数为
+
+$$
+F(x)=\frac12\lVert f(x)\rVert^2.
+$$
+
+每一步都要求一个增量 $\Delta x$：
+
+| 方法 | 增量方程 | 二阶信息 | 特点 |
+| --- | --- | --- | --- |
+| 最速下降 | $\Delta x=-\alpha J^\top f$ | 不用 $H$ | 稳定但慢，步长 $\alpha$ 敏感 |
+| 牛顿法 | $H\Delta x=-J^\top f$ | 目标函数的海森矩阵 | 二次收敛，但 $H$ 可能非正定、计算昂贵 |
+| 高斯牛顿 | $J^\top J\Delta x=-J^\top f$ | 用 $J^\top J$ 近似 $H$ | 近解收敛快， $J$ 病态时不稳定 |
+| LM | $(J^\top J+\lambda I)\Delta x=-J^\top f$ | $J^\top J$ + 阻尼 | 稳健， $\lambda$ 调节 GN 与梯度方向 |
+
+严格牛顿法需要目标函数的真实海森矩阵；高斯牛顿并不先算这个海森矩阵再近似，而是从残差的一阶展开直接得到 $J^\top J$，相当于省略了二阶项。
+
+### 2. g2o 里有哪些现成算法
+
+g2o 20230806 的 `g2o/core` 里直接可用的优化算法只有：
+
+- `g2o::OptimizationAlgorithmGaussNewton`
+- `g2o::OptimizationAlgorithmLevenberg`
+- `g2o::OptimizationAlgorithmDogleg`
+
+**没有** `OptimizationAlgorithmGradientDescent` 或 `OptimizationAlgorithmNewton` 这样的现成类。最速下降和牛顿法要么自己写迭代循环，要么继承 `g2o::OptimizationAlgorithm` 实现自定义算法。
+
+当前示例启用的仍是 GN：
+
+```cpp
+using BlockSolverType = g2o::BlockSolver<g2o::BlockSolverTraits<3, 1>>;
+using LinearSolverType =
+    g2o::LinearSolverDense<BlockSolverType::PoseMatrixType>;
+
+// 高斯牛顿（当前启用）
+auto solver = new g2o::OptimizationAlgorithmGaussNewton(
+    std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+// LM（注释掉，取消注释即可替换）
+// auto solver = new g2o::OptimizationAlgorithmLevenberg(
+//     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+
+// Dogleg（注释掉，取消注释即可替换）
+// auto solver = new g2o::OptimizationAlgorithmDogleg(
+//     std::make_unique<BlockSolverType>(std::make_unique<LinearSolverType>()));
+```
+
+对应的完整代码在 `code/lecture_06/g2o_curve_fitting/g2oCurveFitting.cpp`，LM 和 Dogleg 的写法已经写在里面并注释掉。
+
+### 3. 最速下降与牛顿法在代码里的位置
+
+g2o 没有这两个算法的现成类，所以代码里只能给出伪代码，不能像 GN/LM 那样直接 `new` 一个算法对象：
+
+```text
+最速下降：
+  dx = -alpha * J^T * f
+  x  = x + dx
+
+牛顿法：
+  dx = -H^{-1} * J^T * f
+  x  = x + dx
+```
+
+如果要在 g2o 框架内实现，需要自己继承 `g2o::OptimizationAlgorithm`，重写 `solve()`，并在其中访问顶点的 `oplusImpl()`、边的 `computeError()` / `linearizeOplus()`。这已经超出本讲曲线拟合示例的范围，所以代码里只保留注释说明。
+
+### 4. 切换方法时看什么
+
+- `optimizer.optimize(10)` 里的 10 是最大迭代次数，不是“保证迭代 10 次”。
+- `setVerbose(true)` 会打印每次迭代的 `chi2`、耗时和边数。
+- GN 在近解处通常最快，但残差初始值离解很远时可能发散。
+- LM 通过阻尼因子在 GN 和梯度方向之间折中，通常更稳。
+- Dogleg 是信赖域方法，在 GN 步和梯度步之间做插值；它不是 LM。
+- 切换算法后需要重新编译；示例默认只启用 GN，LM/Dogleg 保持注释状态。
+
+---
+
+## 九、环境配置与曲线拟合实践
 
 这一讲开始同时使用两个非线性优化库：**Ceres** 和 **g2o**。安装方式与第 3、4 讲一致——源码放在 `third_party/`，编译安装到仓库内的 `environment/`，不写入 `/usr/local`；OpenCV、glog、gflags、SuiteSparse 等仍使用系统 apt 包。
 
@@ -438,7 +520,7 @@ $$
 y = \exp(a x^2 + b x + c)
 $$
 
-取真实参数 $a=1,\ b=2,\ c=1$，在 $x \in [0, 1)$ 上均匀采样 100 个点，并叠加 $\sigma=1$ 的高斯噪声，初值统一取书上的 $(2,-1,5)$。
+取真实参数 $a=1,\ b=2,\ c=1$，在 $x \in [0, 1)$ 上均匀采样 100 个点，并叠加 $\sigma=1$ 的高斯噪声。Ceres 示例当前把初值设为 $(0,0,0)$，g2o 示例保持书上的 $(2,-1,5)$，两者用于对照不同初值下的收敛。
 
 | 概念 | Ceres 实现 | g2o 实现 |
 | --- | --- | --- |
@@ -496,18 +578,28 @@ rm -rf code/lecture_06/ceres_curve_fitting/build
 rm -rf code/lecture_06/g2o_curve_fitting/build
 ```
 
-本机实测输出（每次运行噪声不同，数值会有小幅波动）：
+本机实测输出（每次运行噪声不同，迭代次数和数值都会变化；下面是两次运行的例子）：
 
 ```text
 # Ceres
-Ceres Solver Report: Iterations: 8, Initial cost: 1.597873e+06, Final cost: 5.096851e+01, Termination: CONVERGENCE
-estimated a,b,c = 0.890908 2.1719 0.943628
+Ceres Solver Report: Iterations: 22, Initial cost: 1.824887e+04, Final cost: 5.096854e+01, Termination: CONVERGENCE
+estimated a,b,c = 0.891943 2.17039 0.944142
 
 # g2o（高斯牛顿 + 解析雅可比，迭代 10 次）
 estimated model: 0.890912   2.1719 0.943629
 ```
 
-两个库都从书上的初值 $(2,-1,5)$ 收敛到接近真实值的 $(1,2,1)$。Ceres 用自动微分和信赖域策略，8 次迭代收敛；g2o 用高斯牛顿和手写解析雅可比，10 次迭代达到几乎相同的精度。两者的差别主要不在结果，而在**残差、雅可比、信息矩阵和求解器分别由谁负责**：Ceres 用模板自动求导，g2o 需要自己定义顶点、边和 `linearizeOplus()`。
+运行截图：
+
+![Ceres 曲线拟合运行截图](images/lec6-10-ceres-run.png)
+
+图 6-10　Ceres 终端输出：22 次迭代，最终参数 0.891943、2.17039、0.944142
+
+![g2o 曲线拟合运行截图](images/lec6-11-g2o-run.png)
+
+图 6-11　g2o 终端输出：10 次迭代，最终参数 0.890912、2.1719、0.943629
+
+Ceres 从 $(0,0,0)$、g2o 从 $(2,-1,5)$ 出发，都收敛到接近真实值的 $(1,2,1)$。Ceres 用自动微分和信赖域策略，这次运行 22 次收敛；g2o 用高斯牛顿和手写解析雅可比，10 次迭代达到几乎相同的精度。不同噪声/环境下迭代次数可能变化。两者的差别主要不在结果，而在**残差、雅可比、信息矩阵和求解器分别由谁负责**：Ceres 用模板自动求导，g2o 需要自己定义顶点、边和 `linearizeOplus()`。
 
 ### 4. 常见问题
 
@@ -515,11 +607,11 @@ estimated model: 0.890912   2.1719 0.943629
 - **`Could NOT find METIS`**：Ceres 的可选依赖，只影响 SuiteSparse 的排序性能，不影响编译和求解；需要时 `sudo apt install libmetis-dev`。
 - **找不到 `g2oConfig.cmake`**：确认已经 `source environment/setup.bash`；g2o 的包名是小写 `g2o`，target 为 `g2o::core`、`g2o::solver_dense`。
 - **运行时找不到 `libg2o_*.so`**：g2o 编译为共享库，`setup.bash` 已把 `environment/lib` 加入 `LD_LIBRARY_PATH`，不要跳过环境激活。
-- **构建目录**：两个示例都构建在各自目录的 `build/` 下，已被 `.gitignore` 的 `**/build/` 忽略。
+- **构建目录**：两个示例都构建在各自目录的 `build/` 下；`build/` 也已入库。
 
 ---
 
-## 九、与 Ceres / g2o 的对应
+## 十、与 Ceres / g2o 的对应
 
 手写页给出的是“从概率到最小二乘、再到迭代求解”的完整链路。实际使用 Ceres 或 g2o 时，对应关系大致如下：
 
@@ -531,13 +623,13 @@ estimated model: 0.890912   2.1719 0.943629
 | 正规方程 H Δx = g | 线性求解器中的稀疏方程 |
 | 高斯牛顿 / LM | 优化策略与阻尼参数 |
 
-具体实现见第八节的曲线拟合示例；两个库的残差、雅可比、信息矩阵与求解器设置可以直接对照上表。
+具体实现见第九节的曲线拟合示例；两个库的残差、雅可比、信息矩阵与求解器设置可以直接对照上表。
 
 更完整的 API 速查见 [Ceres 与 g2o](../reference/ceres-g2o.md)。
 
 ---
 
-## 十、手写页索引
+## 十一、图片索引
 
 | 图片 | 主题 |
 | --- | --- |
@@ -550,5 +642,13 @@ estimated model: 0.890912   2.1719 0.943629
 | [图 6-7](images/handwritten/lec6-07-gradient-newton.jpg) | 一阶/二阶梯度、牛顿法 |
 | [图 6-8](images/handwritten/lec6-08-gauss-newton.jpg) | 高斯牛顿法 |
 | [图 6-9](images/handwritten/lec6-09-lm.jpg) | Levenberg–Marquardt |
+| [图 6-10](images/lec6-10-ceres-run.png) | Ceres 运行输出 |
+| [图 6-11](images/lec6-11-g2o-run.png) | g2o 运行输出 |
 
-> 手写页按主题重新排序，不完全是拍照顺序；图片只做了裁切、白平衡和对比度调整。
+> 手写页按主题重新排序，不完全是拍照顺序；图片只做了裁切、白平衡和对比度调整。图 6-10 / 6-11 是终端运行截图，不是手写页。
+
+---
+
+## 十二、说明
+
+本人目前对图优化完全不了解。这一讲里关于 g2o、图优化、求解器、信息矩阵的内容，主要是照着书本、示例代码和终端输出整理的，理解还很浅，可能存在错误或过度简化。后续可能会继续补充、修正，甚至重写这一部分。
